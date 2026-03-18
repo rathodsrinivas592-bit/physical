@@ -1,0 +1,52 @@
+import os
+from langchain.text_splitter import CharacterTextSplitter
+from langchain.vectorstores import FAISS
+from langchain.embeddings import OpenAIEmbeddings
+from langchain.chains import RetrievalQA
+from langchain.llms import OpenAI
+
+# Custom knowledge base
+CUSTOM_KNOWLEDGE = """
+Python is a high-level programming language known for its simplicity and readability.
+It supports multiple programming paradigms including object-oriented and functional programming.
+Python is widely used in web development, data science, machine learning, and automation.
+Django and Flask are popular Python web frameworks.
+NumPy, Pandas, and Scikit-learn are essential libraries for data science.
+"""
+
+def create_rag_system(knowledge_text: str):
+    """Create a simple RAG system with custom knowledge."""
+    
+    # Split text into chunks
+    text_splitter = CharacterTextSplitter(chunk_size=500, chunk_overlap=50)
+    chunks = text_splitter.split_text(knowledge_text)
+    
+    # Create embeddings and vector store
+    embeddings = OpenAIEmbeddings(api_key=os.getenv("OPENAI_API_KEY"))
+    vector_store = FAISS.from_texts(chunks, embeddings)
+    
+    # Create retriever
+    retriever = vector_store.as_retriever(search_kwargs={"k": 2})
+    
+    # Create RAG chain
+    llm = OpenAI(api_key=os.getenv("OPENAI_API_KEY"), temperature=0.7)
+    rag_chain = RetrievalQA.from_chain_type(
+        llm=llm,
+        chain_type="stuff",
+        retriever=retriever
+    )
+    
+    return rag_chain
+
+def main():
+    # Initialize RAG system
+    rag_system = create_rag_system(CUSTOM_KNOWLEDGE)
+    
+    # Query the system
+    query = "What is Python used for?"
+    result = rag_system.run(query)
+    print(f"Query: {query}")
+    print(f"Answer: {result}")
+
+if __name__ == "__main__":
+    main()
