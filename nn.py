@@ -59,4 +59,4 @@ if __name__ == "__main__":
         if q.lower() == "exit":
             break
 
-        ask(q)
+        ask(q)           
